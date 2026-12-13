@@ -9,6 +9,8 @@ Hace falta Python 3 con numpy, scipy y matplotlib:
 pip install numpy scipy matplotlib
 ```
 
+**Forma rápida (Windows + Anaconda):** doble clic en `ECHO_simulaciones.bat`, elegir el número de la simulación y Enter. Con `T` las lanza todas seguidas y guarda la salida en `resultados_todas.txt`.
+
 Diseño de partida: caja de aluminio de 250 x 250 x 150 mm, 30 mm de XPS alrededor, sin resistencia ni calefactor (caso A) y 16 W disipados dentro.
 
 ## calculos/
