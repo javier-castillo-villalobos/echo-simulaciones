@@ -5,6 +5,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 set "BASE=%~dp0"
 set PYTHONIOENCODING=utf-8
+set PYTHONUTF8=1
 
 rem Busco Anaconda en los sitios normales (igual que en los .bat de Microbotics)
 set "CONDA_ROOT="
@@ -23,7 +24,6 @@ if errorlevel 1 (
 )
 
 :menu
-set "TODAS="
 cls
 echo ==============================================
 echo   ECHO - calculos y simulaciones de la caja
@@ -78,30 +78,30 @@ if /i "%op%"=="S" exit /b 0
 goto menu
 
 :todas
-set "TODAS=1"
-echo Lanzando todas. Tarda unos 8 minutos, no cierres la ventana.
-(
-call :lanza calculos cargas
-call :lanza termico echo_termico
-call :lanza termico casos_ab
-call :lanza termico montecarlo
-call :lanza termico montecarlo 1000 40
-call :lanza termico mapa_espesor_anclajes
-call :lanza termico convergencia
-call :lanza termico termostato
-call :lanza termico condensacion
-call :lanza termico humedad
-call :lanza estructura placa_base
-call :lanza estructura modos_caja
-call :lanza estructura choque
-call :lanza estructura antena
-call :lanza estructura venteo
-) > "%BASE%resultados_todas.txt" 2>&1
+echo.
+echo Lanzando las 15 seguidas (unos 8 minutos). No cierres la ventana:
+echo cada una va diciendo OK o ERROR, y todo lo que sale se guarda en resultados_todas.txt
+echo.
+echo Resultados de todas las simulaciones de ECHO - %date% %time% > "%BASE%resultados_todas.txt"
+set /a N=0
+for %%S in ("calculos cargas" "termico echo_termico" "termico casos_ab" "termico montecarlo" "termico montecarlo 1000 40" "termico mapa_espesor_anclajes" "termico convergencia" "termico termostato" "termico condensacion" "termico humedad" "estructura placa_base" "estructura modos_caja" "estructura choque" "estructura antena" "estructura venteo") do call :lanza_log %%~S
 echo.
 echo Terminado. Abro resultados_todas.txt con todo lo que ha salido.
 start "" notepad "%BASE%resultados_todas.txt"
 pause
 goto menu
+
+rem Igual que :lanza pero sin pausa, escribiendo la salida en resultados_todas.txt
+:lanza_log
+set /a N+=1
+<nul set /p "=  [%N%/15] %2.py %3 %4 ... "
+>> "%BASE%resultados_todas.txt" echo.
+>> "%BASE%resultados_todas.txt" echo ==================== %1\%2.py %3 %4 ====================
+pushd "%BASE%%1"
+python %2.py %3 %4 >> "%BASE%resultados_todas.txt" 2>&1
+if errorlevel 1 (echo ERROR, mira resultados_todas.txt) else (echo OK)
+popd
+exit /b 0
 
 rem Ejecuta un script desde su carpeta (los de termico importan echo_termico.py)
 rem %1 = carpeta, %2 = script sin .py, %3 %4 = argumentos opcionales
@@ -113,5 +113,5 @@ python %2.py %3 %4
 if errorlevel 1 echo *** %2.py ha dado un error, mira el mensaje de arriba ***
 popd
 echo Resultados guardados en %1\out
-if not defined TODAS pause
+pause
 exit /b 0
