@@ -114,4 +114,4 @@ if __name__ == "__main__":
             print("\n" + clave)
             for f, r in res.items():
                 print(f"  {f:40s} {r}")
-    json.dump(salida, open("out/condensacion.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(salida, open("out/condensacion.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)

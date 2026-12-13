@@ -57,7 +57,7 @@ if __name__ == "__main__":
     res = {}
     for sc in (NOMINAL, FRIO, EXTREMO):
         res[sc.nombre] = [correr(p, sc) for p in (0.0, 5.0, 10.0, 15.0, 20.0, 25.0)]
-    json.dump(res, open("out/termostato.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(res, open("out/termostato.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     for k, filas in res.items():
         print(k)
         for f in filas:

@@ -115,6 +115,6 @@ if __name__ == "__main__":
     R["cartucho"] = {"Q_m3_s": round(Q, 7), "u_m_s": round(u, 4), "dp_Pa": round(dpL * L_c, 2),
                      "gel_g": round(A_c * L_c * 1e6 * 0.7, 1),
                      "vapor_bajada_peor_g": R["bajada_extremo"]["vapor_que_entra_g"]}
-    json.dump(R, open("out/humedad.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(R, open("out/humedad.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     for k, v in R.items():
         print(k, v)

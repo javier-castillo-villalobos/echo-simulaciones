@@ -45,7 +45,7 @@ if __name__ == "__main__":
     res["balance"] = {"P_W": P, "puentes_W": round(q_puentes, 3), "conv_W": round(q_conv, 3), "rad_W": round(q_rad, 3),
                       "suma_W": round(q_puentes + q_conv + q_rad, 3),
                       "error_pct": round(100 * (q_puentes + q_conv + q_rad - P) / P, 3)}
-    json.dump(res, open("out/convergencia.json", "w"), indent=1)
+    json.dump(res, open("out/convergencia.json", "w", encoding="utf-8"), indent=1)
 
     print("Capas de espuma -> mínima en frío / máxima en TVAC (°C)")
     for n, v in res["capas"].items():

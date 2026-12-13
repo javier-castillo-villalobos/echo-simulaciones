@@ -72,7 +72,7 @@ if __name__ == "__main__":
         sens.append((f"{lab}, caso A", r[FRIO.nombre]["min"], r[EXTREMO.nombre]["min"],
                      r[CALIENTE.nombre]["max"], r["tvac"]["+30 °C / 10 mbar x1.2"]))
     limpio = lambda R: {k: ({kk: vv for kk, vv in v.items() if kk not in ("t", "T", "env")} if k != "tvac" else v) for k, v in R.items()}
-    json.dump({"A": limpio(RA), "B": limpio(RB), "sensibilidad": sens}, open("out/casos_ab.json", "w"), indent=1, ensure_ascii=False)
+    json.dump({"A": limpio(RA), "B": limpio(RB), "sensibilidad": sens}, open("out/casos_ab.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 
     fig, ax = plt.subplots(2, 2, figsize=(13, 8))
     for a, sc in zip(ax.flat, ESCENARIOS):

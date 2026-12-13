@@ -390,7 +390,7 @@ if __name__ == "__main__":
             fila[f"P_calef_{int(objetivo)}C"] = max(0.0, g_ef * (objetivo - tg_frio) - p_frio)
         salida["calefactor"].append(fila)
 
-    with open("out/resultados.json", "w") as f:
+    with open("out/resultados.json", "w", encoding="utf-8") as f:
         json.dump(salida, f, indent=1, ensure_ascii=False)
     print(json.dumps({k: salida[k] for k in ("casos", "tvac", "sensibilidad")}, indent=1, ensure_ascii=False))
     print(json.dumps(salida["calefactor"], indent=1))

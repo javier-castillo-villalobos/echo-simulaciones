@@ -90,7 +90,7 @@ if __name__ == "__main__":
     }
     tag = f"{ESP*1000:.0f}mm"
     res["espesor_mm"] = ESP * 1000
-    json.dump(res, open(f"out/montecarlo_{tag}.json", "w"), indent=1)
+    json.dump(res, open(f"out/montecarlo_{tag}.json", "w", encoding="utf-8"), indent=1)
 
     import matplotlib
     matplotlib.use("Agg")

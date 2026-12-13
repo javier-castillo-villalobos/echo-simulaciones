@@ -32,7 +32,7 @@ if __name__ == "__main__":
     json.dump({"espesores_mm": [e * 1000 for e in ESPESORES], "anclajes_WK": ANCLAJES,
                "frio_min": frio.round(1).tolist(), "tvac_max": tvac.round(1).tolist(),
                "cumple": ok.tolist(), "margen_min": margen.round(1).tolist()},
-              open("out/mapa_espesor_anclajes.json", "w"), indent=1)
+              open("out/mapa_espesor_anclajes.json", "w", encoding="utf-8"), indent=1)
 
     import matplotlib
     matplotlib.use("Agg")
