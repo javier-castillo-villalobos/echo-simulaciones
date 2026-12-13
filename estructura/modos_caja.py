@@ -51,7 +51,7 @@ if __name__ == "__main__":
     res = {"kz_taco_kN_m": kz / 1e3, "ks_taco_kN_m": ks / 1e3, "modos": modos,
            "f_vertical_simple_Hz": float(np.sqrt(4 * kz / m) / (2 * np.pi)),
            "f_lateral_sin_cabeceo_Hz": float(np.sqrt(4 * ks / m) / (2 * np.pi))}
-    json.dump(res, open("out/modos_caja.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(res, open("out/modos_caja.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     print(f"Taco: k vertical {kz/1e3:.1f} kN/m, k lateral {ks/1e3:.1f} kN/m")
     print(f"Vertical a mano: {res['f_vertical_simple_Hz']:.1f} Hz; lateral sin cabeceo: {res['f_lateral_sin_cabeceo_Hz']:.1f} Hz")
     for i, md in enumerate(modos, 1):

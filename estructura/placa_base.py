@@ -78,7 +78,7 @@ if __name__ == "__main__":
         q[dentro] += FOS * masa * 10 * g / (dentro.sum() * h ** 2)
     W, sig, _ = dif_finitas(q, N)
     res["piezas"] = {"w_mm": float(W.max() * 1e3), "sigma_MPa": float(sig.max() / 1e6)}
-    json.dump(res, open("out/placa_base.json", "w"), indent=1)
+    json.dump(res, open("out/placa_base.json", "w", encoding="utf-8"), indent=1)
 
     print(f"q = {q0:.0f} Pa, D = {D:.2f} N·m")
     print(f"A mano (Timoshenko):       w = {res['mano']['w_mm']:.3f} mm, σ = {res['mano']['sigma_MPa']:.2f} MPa")

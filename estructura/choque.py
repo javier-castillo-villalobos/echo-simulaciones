@@ -64,7 +64,7 @@ if __name__ == "__main__":
     for tau in (0.005, 0.010, 0.020, 0.030, 0.050, 0.100):
         res["vertical_10g"].append(simular(2, 10.0, tau))
         res["horizontal_5g"].append(simular(0, 5.0, tau))
-    json.dump(res, open("out/choque.json", "w"), indent=1)
+    json.dump(res, open("out/choque.json", "w", encoding="utf-8"), indent=1)
     for k, filas in res.items():
         print(k)
         for f_ in filas:

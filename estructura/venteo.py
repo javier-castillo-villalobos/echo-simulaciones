@@ -86,7 +86,7 @@ if __name__ == "__main__":
         for n in (4, 3, 2, 1):
             nombre = f"{n} × membrana {etiqueta}"
             res[nombre] = {"subida": simular(0, "subida", n, C), "bajada": simular(0, "bajada", n, C)}
-    json.dump(res, open("out/venteo.json", "w"), indent=1, ensure_ascii=False)
+    json.dump(res, open("out/venteo.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     for nombre, r in res.items():
         s, b = r["subida"], r["bajada"]
         print(f"{nombre}: subida Δp máx {s['dp_max_Pa']:.3f} Pa (a {s['a_altitud_m']} m); "

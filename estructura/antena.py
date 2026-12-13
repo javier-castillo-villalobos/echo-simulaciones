@@ -77,7 +77,7 @@ if __name__ == "__main__":
         "sigma_golpe_sin_FOS_MPa": (m_total * 5 * g * amp_max) * h * (D_ext / 2) / I / 1e6,
         "cable_seguridad_N": 2 * FOS * m_antena * 10 * g,  # x2 por tiron brusco si se rompe el mastil
     }
-    json.dump(res, open("out/antena.json", "w"), indent=1)
+    json.dump(res, open("out/antena.json", "w", encoding="utf-8"), indent=1)
     print(f"Mástil Ø16x1,5: I = {res['I_mm4']:.0f} mm⁴")
     print(f"Peor momento en la base: {res['M_max_Nm']:.2f} N·m -> σ = {res['sigma_mastil_MPa']:.1f} MPa (SF {res['SF_mastil']:.1f} frente a 276 MPa)")
     print(f"Peor tornillo M4: {res['T_tornillo_max_N']:.0f} N (carga a {res['phi_peor']}°) -> σ = {res['sigma_M4_MPa']:.1f} MPa (SF {res['SF_M4']:.0f})")
