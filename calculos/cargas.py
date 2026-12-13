@@ -204,6 +204,6 @@ r("hc_TVAC", hc_t, 3); r("hr_TVAC", hr_t, 2); r("G_sup_TVAC", G_sup_t); r("G_tot
 r("T_OBC_TVAC", Tc_t + 9 * 1.2 / 5.0, 1)  # el CM5 esta 9*1,2/5 °C por encima de la caja (pad de 5 W/K)
 
 os.makedirs("out", exist_ok=True)
-json.dump(R, open("out/cargas.json", "w"), indent=1)
+json.dump(R, open("out/cargas.json", "w", encoding="utf-8"), indent=1)
 for kk, vv in R.items():
     print(f"{kk:28s} {vv}")
