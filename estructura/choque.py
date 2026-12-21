@@ -1,14 +1,15 @@
-"""Golpe al aterrizar o al abrirse el paracaidas: pulso de medio seno de 10 g vertical
-o 5 g horizontal en la gondola, y miro lo que le llega a la caja encima de los tacos.
+"""Choque al aterrizar o al abrirse el paracaídas: la góndola recibe un pulso de medio seno
+(10 g en vertical o 5 g en horizontal) y miro qué le llega a la caja sobre los tacos.
 
-Uso el modelo de 6 gdl de modos_caja.py con un 10 % de amortiguamiento (silicona). Como no se
-cuanto dura el golpe de verdad, pruebo varias duraciones. Saco:
-- aceleracion max en el cdg de la caja (lo que le llega a la electronica)
-- lo que se aplasta / se mueve el taco mas cargado (20 mm de alto, 20 mm de hueco al perfil)
-- fuerza max en ese taco
+Uso el modelo de 6 grados de libertad de modos_caja.py con amortiguamiento del 10 % (silicona)
+y pruebo varias duraciones del pulso, porque no sé cuánto dura el golpe real. Resultado:
+- aceleración máxima en el c.d.g. de la caja (lo que "nota" la electrónica)
+- cuánto se aplasta o se desplaza el taco más cargado (tiene 20 mm de alto y 20 mm de hueco al perfil)
+- fuerza máxima en el taco más cargado
 """
 import json
 import os
+import sys
 
 import numpy as np
 from scipy.linalg import eigh
@@ -19,7 +20,7 @@ g = 9.81
 ZETA = 0.10
 w2, V = eigh(K, M)
 wn = np.sqrt(w2)
-# amortiguamiento modal: C = M V diag(2 zeta w) V^T M
+# amortiguamiento modal: C = M V diag(2 ζ ω) V^T M
 C = M @ V @ np.diag(2 * ZETA * wn) @ V.T @ M
 
 ESQUINAS = [np.array([sx * s2, sy * s2, -zc]) for sx in (-1, 1) for sy in (-1, 1)]

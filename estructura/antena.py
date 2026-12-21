@@ -1,15 +1,18 @@
-"""Antenas VHF sin tirantes, con el mastil empotrado en una placa atornillada al tablero.
+"""Antenas VHF sin tirantes: mástil empotrado en una placa de alimentación atornillada al tablero.
 
-Primero lo pense con tirantes a las esquinas de la gondola, pero se meten en el hueco de los
-otros experimentos, asi que miro si el mastil solo aguanta.
+Al principio puse tirantes desde la alimentación hasta las esquinas de arriba de la góndola,
+pero cruzan el espacio donde van los otros experimentos. Aquí compruebo que el mástil solo,
+empotrado, aguanta las cargas en cualquier dirección y no vibra ni se mueve demasiado.
 
-Lo que he supuesto:
-- antena + mastil + placas = 0,35 kg, todo con el cdg 0,17 m por debajo del tablero (del lado malo)
-- mastil de Al 6061 Ø16 x 1,5
-- placa con 4 M4 8.8 en un cuadrado de 30 mm, tablero de 12 mm (falta confirmarlo)
-- 10 g vertical (arriba y abajo) + 5 g horizontal en cualquier direccion, FOS 2
-- golpe lateral de 5 g (medio seno) de varias duraciones, 1 gdl y 2 % de amortiguamiento
-- lleva un cable de seguridad corto por si se parte el mastil
+Modelo:
+- antena + mástil + placas: 0,35 kg, con el c.d.g. a 0,17 m por debajo del tablero (conservador:
+  meto toda la masa ahí aunque la placa está arriba)
+- mástil: tubo de Al 6061 Ø16 x 1,5 mm, empotrado en la placa
+- placa de alimentación: 4 tornillos M4 8.8 en un cuadrado de 30 mm, tablero de 12 mm (por confirmar)
+- cargas: 10 g vertical (hacia arriba y hacia abajo) + 5 g horizontal en 360°, FOS 2
+- golpe: medio seno de 5 g en horizontal (lo que dobla el mástil) de varias duraciones, con la antena
+  como 1 grado de libertad y un 2 % de amortiguamiento (metal)
+- cable de seguridad corto de la antena a la placa, por si se rompe el mástil
 """
 import json
 import math
@@ -20,27 +23,27 @@ from scipy.integrate import solve_ivp
 
 g, FOS = 9.81, 2.0
 m_total, m_antena = 0.35, 0.20
-h = 0.17  # m, del tablero al c.d.g.
-E, Sy = 69e9, 276e6  # Al 6061-T6
+h = 0.17                                  # m, del tablero al c.d.g.
+E, Sy = 69e9, 276e6                       # Al 6061-T6
 D_ext, esp = 0.016, 0.0015
 I = math.pi / 64 * (D_ext ** 4 - (D_ext - 2 * esp) ** 4)
 A_M4, Sy_M4 = 8.78e-6, 640e6
-a_torn = 0.015  # tornillos en (+-15, +-15) mm
+a_torn = 0.015                            # tornillos en (±15, ±15) mm
 t_tablero, lado_placa = 0.012, 0.070
 
 if __name__ == "__main__":
     os.makedirs("out", exist_ok=True)
     peor = {"T_torn": 0, "sigma_mastil": 0}
-    for sentido in (-1, 1):  # 10 g hacia abajo o hacia arriba
+    for sentido in (-1, 1):                               # 10 g hacia abajo o hacia arriba
         for phi in range(0, 360, 5):
             p = math.radians(phi)
             Fx, Fy = FOS * m_total * 5 * g * math.cos(p), FOS * m_total * 5 * g * math.sin(p)
-            Fz = sentido * FOS * m_total * 10 * g  # positivo = tira de la placa hacia abajo (la arranca)
+            Fz = sentido * FOS * m_total * 10 * g        # positivo = tira de la placa hacia abajo (la arranca)
             Mx, My = Fy * h, Fx * h
             tens = []
             for sx in (-1, 1):
                 for sy in (-1, 1):
-                    # traccion en cada tornillo: parte vertical + parte del momento (F = M*d/sum d^2)
+                    # tracción en cada tornillo: parte vertical + parte del momento (F = M·d/Σd²)
                     t = Fz / 4 + (My * sx * a_torn + Mx * sy * a_torn) / (4 * a_torn ** 2)
                     tens.append(t)
             T = max(tens)
@@ -55,7 +58,7 @@ if __name__ == "__main__":
     f = math.sqrt(k / m_antena) / (2 * math.pi)
     flecha = FOS * m_total * 5 * g / k
 
-    # golpe lateral de medio seno sobre la antena (1 gdl): amplificacion de la flexion
+    # golpe lateral de medio seno sobre la antena (1 gdl): amplificación de la flexión
     wn, z = 2 * math.pi * f, 0.02
     amp = []
     for tau in (0.002, 0.004, 0.006, 0.010, 0.020, 0.050):
@@ -75,7 +78,7 @@ if __name__ == "__main__":
         "k_mastil_N_m": k, "f_antena_Hz": f, "flecha_5g_mm": flecha * 1000,
         "golpe": amp, "amplificacion_max": amp_max,
         "sigma_golpe_sin_FOS_MPa": (m_total * 5 * g * amp_max) * h * (D_ext / 2) / I / 1e6,
-        "cable_seguridad_N": 2 * FOS * m_antena * 10 * g,  # x2 por tiron brusco si se rompe el mastil
+        "cable_seguridad_N": 2 * FOS * m_antena * 10 * g,   # ×2 por tirón brusco si se rompe el mástil
     }
     json.dump(res, open("out/antena.json", "w", encoding="utf-8"), indent=1)
     print(f"Mástil Ø16x1,5: I = {res['I_mm4']:.0f} mm⁴")

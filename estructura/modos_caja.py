@@ -1,38 +1,40 @@
-"""Modos de la caja como solido rigido encima de los 4 tacos (6 gdl).
+"""Modos de vibración de la caja como sólido rígido sobre los 4 tacos (6 grados de libertad).
 
-En el informe (5.5) solo calcule el vertical (40,5 Hz). Aqui monto la K de los 4 tacos
-(vertical y lateral, en las esquinas y por debajo del cdg) y la M con las inercias, y saco
-los 6 modos. Los laterales salen acoplados con el cabeceo porque los tacos estan por debajo del cdg.
+En el informe (5.5) solo saco el modo vertical: f = 40,5 Hz. Aquí monto la matriz de rigidez
+completa de los 4 tacos (rigidez vertical y lateral de cada uno, colocados en las esquinas
+y por debajo del centro de gravedad) y la de masa e inercias de la caja, y saco los 6 modos.
+Los modos laterales vienen acoplados con el cabeceo porque los tacos están por debajo del c.d.g.
 
-Datos: 3,0 kg, caja con 30 mm de XPS -> 310 x 310 x 210 mm (inercias de bloque macizo),
-tacos de silicona Ø25 x 20 a +-117 mm, cdg 105 mm por encima de los tacos.
+Datos (diseño final): m = 3,3 kg, caja con XPS de 25 mm (15 atrás), 300 x 294 x 200 mm (inercias de bloque
+macizo), tacos de silicona Ø25 x 20 a ±117 mm, c.d.g. 100 mm por encima de la cara de arriba de los tacos.
 """
 import json
 import os
+import sys
 
 import numpy as np
 from scipy.linalg import eigh
 
-m = 3.0
-Lx = Ly = 0.31; Lz = 0.21
+m = 3.3                                  # kg, masa de diseño (cargas.py)
+Lx, Ly, Lz = 0.300, 0.294, 0.200         # medidas de fuera de la caja con el XPS
 Ix = m * (Ly ** 2 + Lz ** 2) / 12
 Iy = m * (Lx ** 2 + Lz ** 2) / 12
 Iz = m * (Lx ** 2 + Ly ** 2) / 12
 
-G, A, h = 0.6e6, np.pi * 0.0125 ** 2, 0.020  # goma
+G, A, h = 0.6e6, np.pi * 0.0125 ** 2, 0.020        # goma
 S = 0.0125 / (2 * h)
-kz = 3 * G * (1 + 2 * 0.5 * S ** 2) * A / h  # vertical por taco
-ks = G * A / h  # lateral (cortante) por taco
-s2 = 0.117  # mitad de la separacion entre tornillos
-zc = 0.105  # c.d.g. por encima de la cara superior del taco
+kz = 3 * G * (1 + 2 * 0.5 * S ** 2) * A / h       # vertical por taco
+ks = G * A / h                                     # lateral (cortante) por taco
+s2 = 0.117                                         # mitad de la separación entre tornillos
+zc = 0.100                                         # c.d.g. por encima de la cara superior del taco
 
 M = np.diag([m, m, m, Ix, Iy, Iz])
 K = np.zeros((6, 6))
 for sx in (-1, 1):
     for sy in (-1, 1):
-        r = np.array([sx * s2, sy * s2, -zc])  # posicion del taco respecto al c.d.g.
+        r = np.array([sx * s2, sy * s2, -zc])          # posición del taco respecto al c.d.g.
         kloc = np.diag([ks, ks, kz])
-        # movimiento del punto: u = u0 + theta x r  ->  u = T q, con q = (ux, uy, uz, thetax, thetay, thetaz)
+        # movimiento del punto: u = u0 + θ x r  ->  u = T q, con q = (ux, uy, uz, θx, θy, θz)
         Tm = np.zeros((3, 6))
         Tm[:, :3] = np.eye(3)
         Tm[:, 3:] = -np.array([[0, -r[2], r[1]], [r[2], 0, -r[0]], [-r[1], r[0], 0]])

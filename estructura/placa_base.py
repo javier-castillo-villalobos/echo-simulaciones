@@ -1,11 +1,12 @@
-"""Flexion de la placa base. Compruebo la cuenta del informe (5.4, coeficientes de
-Timoshenko para placa cuadrada apoyada) de otras dos formas:
+"""Placa base a flexión: compruebo con dos métodos la cuenta a mano del informe (apartado 5.4),
+que usa los coeficientes de Timoshenko para placa cuadrada apoyada en los 4 bordes.
 
-1) serie de Navier
-2) diferencias finitas (biarmonica con w = 0 y M = 0 en los bordes)
-3) y de paso la carga concentrada donde van la SDR, la potencia y la spine board, que es mas real
+1) Serie de Navier (solución exacta de la placa apoyada con carga repartida).
+2) Diferencias finitas: resuelvo ∇⁴w = q/D en una malla con w = 0 y ∇²w = 0 en los bordes.
+3) Además, la misma placa con carga concentrada donde van las piezas (SDR, potencia y spine board)
+   en vez de repartida, que es más realista.
 
-Al 6061-T6, 250 x 250 x 2 mm, E = 69 GPa, nu = 0,33, 1,12 kg a 10 g con FOS 2.
+Datos: Al 6061-T6, 250 x 250 x 2 mm, E = 69 GPa, ν = 0,33, carga 1,12 kg a 10 g con FOS 2.
 """
 import json
 import os
@@ -18,7 +19,7 @@ a, t, E, nu = 0.25, 0.002, 69e9, 0.33
 D = E * t ** 3 / (12 * (1 - nu ** 2))
 FOS, g = 2.0, 9.81
 m_total = 1.12
-q0 = FOS * m_total * 10 * g / a ** 2  # Pa
+q0 = FOS * m_total * 10 * g / a ** 2            # Pa
 
 
 def navier(q, nterm=99):
@@ -37,14 +38,14 @@ def navier(q, nterm=99):
 
 
 def dif_finitas(qmapa, N):
-    """Biarmonica partida en dos Poisson: lap(M) = -q con M = 0 en el borde, y lap(w) = -M/D con w = 0."""
+    """Placa apoyada: ∇²M = -q con M = 0 en el borde, y luego ∇²w = -M/D con w = 0 (desdoblando ∇⁴)."""
     h = a / (N + 1)
     T = diags([1.0, -2.0, 1.0], [-1, 0, 1], shape=(N, N), dtype=float) / h ** 2
     L = kron(identity(N), T) + kron(T, identity(N))
     Msum = spsolve(L.tocsc(), -qmapa.ravel())
     w = spsolve(L.tocsc(), -Msum / D)
     W = w.reshape(N, N)
-    # momentos por diferencias: Mx = -D (w_xx + nu w_yy)
+    # momentos por diferencias: Mx = -D (w_xx + ν w_yy)
     wxx = (np.roll(W, -1, 1) - 2 * W + np.roll(W, 1, 1)) / h ** 2
     wyy = (np.roll(W, -1, 0) - 2 * W + np.roll(W, 1, 0)) / h ** 2
     Mx = -D * (wxx + nu * wyy); My = -D * (wyy + nu * wxx)
@@ -66,12 +67,12 @@ if __name__ == "__main__":
     for N in (25, 50, 100):
         W, sig, h = dif_finitas(np.full((N, N), q0), N)
         res["dif_finitas"][N] = {"w_mm": float(W.max() * 1e3), "sigma_MPa": float(sig.max() / 1e6)}
-    # carga real por piezas (posiciones de la lamina L2A, en mm desde la esquina)
+    # carga real por piezas (posiciones de la lámina L2A, en mm desde la esquina)
     N = 100
     h = a / (N + 1)
     xs = (np.arange(N) + 1) * h * 1000
     X, Y = np.meshgrid(xs, xs)
-    q = np.full((N, N), FOS * 0.34 * 10 * g / a ** 2)  # peso propio de la placa
+    q = np.full((N, N), FOS * 0.34 * 10 * g / a ** 2)                   # peso propio de la placa
     piezas = {"SDR": (20, 20, 110, 70, 0.25), "Potencia": (150, 95, 85, 80, 0.15), "Spine board": (15, 225, 220, 15, 0.38)}
     for nombre, (x0, y0, ancho, fondo, masa) in piezas.items():
         dentro = (X >= x0) & (X <= x0 + ancho) & (Y >= y0) & (Y <= y0 + fondo)

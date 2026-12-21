@@ -1,13 +1,13 @@
-"""Presion dentro de la caja en la subida y la bajada, con 2 agujeros de Ø5 mm.
+"""Presión dentro de la caja durante la subida y la bajada, con 2 respiraderos de Ø5 mm.
 
-En el informe (5.6) lo hice a mano cerca del suelo; aqui lo integro en todo el vuelo.
-- fuera: atmosfera estandar
-- subida a 5 m/s. Bajada colgada del paracaidas, mas rapida arriba porque el aire es menos denso:
-  v(z) = 8*sqrt(rho_suelo/rho(z)) m/s
-- caudal por el agujero como orificio: Q = Cd*A*sqrt(2*dp/rho)
-- dentro gas ideal a T constante: dp/dt = (R*T/V)*dm/dt
-Tambien pruebo con la malla (medio agujero tapado), con un solo agujero y con respiraderos
-de membrana ePTFE (no dejan pasar agua).
+En el informe (5.6) lo saco a mano cerca del suelo. Aquí integro todo el vuelo:
+- la presión de fuera sigue la atmósfera estándar con la altitud
+- subida a 5 m/s; bajada de la góndola (con la caja dentro) colgada del paracaídas del tren de vuelo,
+  que cae más rápido arriba porque el aire es menos denso:
+  v(z) = 8 m/s · √(ρ_suelo / ρ(z))
+- el aire entra o sale por los agujeros como por un orificio: caudal = Cd·A·√(2·Δp/ρ)
+- dentro, gas ideal a temperatura constante: dp/dt = (R·T/V)·(dm/dt)
+Pruebo también con la malla tapando la mitad del agujero y con un solo agujero (por si se tapa uno).
 """
 import json
 import math
@@ -17,7 +17,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 
 R, T, g = 287.05, 250.0, 9.81
-V = 0.25 * 0.25 * 0.15 - 0.001  # m^3 de aire dentro
+V = 0.25 * 0.25 * 0.15 - 0.001          # m³ de aire dentro
 CD = 0.6
 A_TAPA = 0.25 * 0.25
 
@@ -35,14 +35,7 @@ def rho_std(z):
     return p_std(z) / (R * Tz)
 
 
-# Respiradero de membrana ePTFE (GORE PolyVent High Airflow, IP68): 4000 ml/min con 70 mbar.
-# En la membrana el flujo es viscoso (Darcy): caudal proporcional a dp. Cojo ese caudal a cualquier presion;
-# a baja presion el aire pasa mas facil todavia (deslizamiento en los poros), asi que es conservador.
-C_MEMB = 4000e-6 / 60 / 7000  # m^3/s por Pa y por respiradero (High Airflow)
-C_PRO = 7600e-6 / 60 / 7000  # High Airflow PRO: 7600 ml/min con 70 mbar
-
-
-def simular(area, fase, membrana=0, C=C_MEMB):
+def simular(area, fase):
     z_flot = 27000.0
     if fase == "subida":
         dur = z_flot / 5.0
@@ -58,10 +51,7 @@ def simular(area, fase, membrana=0, C=C_MEMB):
         p_out = p_std(max(z, 0.0))
         dp = p_in - p_out
         rho = p_in / (R * T)
-        if membrana:
-            mdot = -membrana * C * rho * dp
-        else:
-            mdot = -np.sign(dp) * CD * area * math.sqrt(2 * rho * abs(dp))
+        mdot = -np.sign(dp) * CD * area * math.sqrt(2 * rho * abs(dp))
         return [vz(t, z), R * T / V * mdot]
 
     stop = lambda t, y: y[0] if fase == "bajada" else 1.0
@@ -82,10 +72,6 @@ if __name__ == "__main__":
     res = {}
     for nombre, A in casos.items():
         res[nombre] = {"subida": simular(A, "subida"), "bajada": simular(A, "bajada")}
-    for etiqueta, C in (("High Airflow", C_MEMB), ("High Airflow PRO", C_PRO)):
-        for n in (4, 3, 2, 1):
-            nombre = f"{n} × membrana {etiqueta}"
-            res[nombre] = {"subida": simular(0, "subida", n, C), "bajada": simular(0, "bajada", n, C)}
     json.dump(res, open("out/venteo.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     for nombre, r in res.items():
         s, b = r["subida"], r["bajada"]
