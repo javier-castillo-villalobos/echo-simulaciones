@@ -34,8 +34,8 @@ echo    1  cargas.py               cuentas a mano              1 s
 echo.
 echo   TERMICO
 echo    2  echo_termico.py         modelo de nodos             10 s
-echo    3  casos_ab.py             caso A contra caso B        15 s
-echo    4  montecarlo.py           Monte Carlo con 30 mm       2 min
+echo    3  casos_ab.py             sin/con resistencia 3 W       15 s
+echo    4  montecarlo.py           Monte Carlo con 25 mm       2 min
 echo    5  montecarlo.py 1000 40   Monte Carlo con 40 mm       2 min
 echo    6  mapa_espesor_anclajes   espesor x anclajes          10 s
 echo    7  convergencia.py         comprobaciones numericas    5 s
