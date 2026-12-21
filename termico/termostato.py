@@ -1,13 +1,12 @@
-"""Opcion C: calefactor con termostato solo para la SDR, por si al final la LibreSDR es
-la comercial (0 a 70 °C).
+"""Opción C: calefactor con termostato solo para la SDR, por si la LibreSDR se queda comercial (0 a 70 °C).
 
-Calefactor de P_max pegado a la SDR que se enciende cuando baja de T_on. Para que el
-integrador no se atasque con un on/off brusco lo hago "suave": de T_on a T_on + 2 °C la
-potencia baja de P_max a 0 (un bimetalico real tiene 2-5 °C de histeresis, el consumo medio
-sale parecido).
+Simulo un calefactor de P_max pegado a la SDR que se enciende cuando la SDR baja de T_on.
+Para que el integrador no sufra con un interruptor brusco, el termostato es "suave": entre
+T_on y T_on + 2 °C la potencia pasa de P_max a 0 (en la realidad un bimetálico tiene una
+histéresis de 2-5 °C, así que el consumo medio es parecido).
 
-Saca: T de la SDR al encender, minima en vuelo, energia del calefactor y horas equivalentes
-a tope, para varias potencias.
+Salida: temperatura de la SDR al encender, mínima en vuelo (del despegue al aterrizaje),
+energía del calefactor y tiempo equivalente a plena potencia, para varias potencias.
 """
 import json
 import os
@@ -42,7 +41,7 @@ def correr(p_max, sc):
     ts = np.arange(sc.t_inicio, sc.t_fin, 1 / 60) * 3600
     sol = solve_ivp(m.derivadas, (ts[0], ts[-1]), np.full(m.N, sc.t_lab), t_eval=ts, method="LSODA", max_step=30)
     t = sol.t / 3600
-    vuelo = (t >= 0) & (t <= sc.t_fin_flot + sc.descenso_h)  # desde el despegue hasta el aterrizaje
+    vuelo = (t >= 0) & (t <= sc.t_fin_flot + sc.descenso_h)          # desde el despegue hasta el aterrizaje
     k_on = int(np.argmin(abs(t - sc.t_on)))
     P = np.array([m.p_calef(sol.y[0][k], t[k]) for k in range(len(t))])
     E = float(np.trapezoid(P, t))

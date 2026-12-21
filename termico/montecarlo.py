@@ -1,11 +1,11 @@
-"""Monte Carlo del modelo termico (caso A).
+"""Monte Carlo del modelo térmico.
 
-Los datos que no tengo claros (k del XPS, anclajes, cables, pads, emisividad, entorno de la
-gondola, potencia...) los sorteo en un rango razonable y repito muchas veces, para ver si
-las conclusiones aguantan aunque alguno este mal.
+Los datos que no sé seguro (k del XPS, anclajes, cables, pads, emisividad, entorno de la
+góndola, potencia...) los sorteo dentro de un rango razonable y repito la simulación muchas
+veces. Así se ve si las conclusiones aguantan aunque algún dato esté mal.
 
-python montecarlo.py [N] [espesor_mm]   (por defecto 1000 y 30 mm)
-Guarda out/montecarlo.json y out/montecarlo.png
+Salida: out/montecarlo_30mm.json, out/montecarlo_30mm.png (con el espesor en el nombre) y un resumen por pantalla.
+Uso: python montecarlo.py [N] [espesor_mm]      (por defecto N = 1000 y 25 mm de XPS, el diseño final)
 """
 import json
 import os
@@ -15,25 +15,25 @@ import numpy as np
 from echo_termico import Diseno, FRIO, NOMINAL, Modelo, replace, resumen
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
-ESP = float(sys.argv[2]) / 1000 if len(sys.argv) > 2 else 0.030
-rng = np.random.default_rng(2026)  # semilla fija para que salga siempre lo mismo
+ESP = float(sys.argv[2]) / 1000 if len(sys.argv) > 2 else 0.025
+rng = np.random.default_rng(2026)          # semilla fija para que salga siempre lo mismo
 base = Diseno(esp_t=ESP)
 
-# Rangos (uniformes salvo los anclajes, que van en escala logaritmica porque no se ni el orden)
+# Rangos (uniformes salvo los anclajes, que van en escala logarítmica porque no sé ni el orden)
 RANGOS = {
-    "esp_k":        (0.030, 0.040),  # W/mK, ficha 0,034; en frio baja, con humedad sube
-    "esp_rho":      (28.0, 38.0),  # kg/m^3
-    "g_anclaje":    (0.03, 0.30),  # W/K, a mano sale 0,03; en el modelo uso 0,10
-    "g_cables":     (0.005, 0.10),  # W/K, a mano sale 0,006
-    "mult_pads":    (0.5, 1.5),  # multiplica la G de los pads
+    "esp_k":        (0.030, 0.040),   # W/m·K, ficha 0,034; en frío baja, con humedad sube
+    "esp_rho":      (28.0, 38.0),     # kg/m³
+    "g_anclaje":    (0.03, 0.30),     # W/K, a mano sale 0,03; en el modelo uso 0,10
+    "g_cables":     (0.005, 0.10),    # W/K, a mano sale 0,006
+    "mult_pads":    (0.5, 1.5),       # multiplica la G de los pads
     "eps_ext":      (0.80, 0.95),
-    "caja_masa":    (0.80, 1.20),  # kg
-    # entorno del peor caso frio
-    "t_flot_ext":   (-70.0, -60.0),  # °C
-    "desfase":      (5.0, 13.0),  # K
-    "p_flot":       (5.0, 15.0),  # hPa
-    "pot_frio":     (0.8, 1.0),  # escala de potencia en frio
-    "pot_tvac":     (1.0, 1.2),  # escala de potencia en el TVAC
+    "caja_masa":    (0.80, 1.20),     # kg
+    # entorno del peor caso frío
+    "t_flot_ext":   (-70.0, -60.0),   # °C
+    "desfase":      (5.0, 13.0),      # K
+    "p_flot":       (5.0, 15.0),      # hPa
+    "pot_frio":     (0.8, 1.0),       # escala de potencia en frío
+    "pot_tvac":     (1.0, 1.2),       # escala de potencia en el TVAC
 }
 
 
@@ -69,7 +69,7 @@ if __name__ == "__main__":
         muestras.append(s); frio.append(a); tvac.append(b)
     frio, tvac = np.array(frio), np.array(tvac)
 
-    # que dato pesa mas: correlacion de rangos (Spearman) entre cada dato y cada resultado
+    # qué dato pesa más: correlación de rangos (Spearman) entre cada dato y cada resultado
     def spearman(x, y):
         rx, ry = np.argsort(np.argsort(x)), np.argsort(np.argsort(y))
         return float(np.corrcoef(rx, ry)[0, 1])
@@ -100,7 +100,7 @@ if __name__ == "__main__":
     ax[0].set_title("Peor caso frío: placa más fría (°C)"); ax[0].set_xlabel("°C")
     ax[1].hist(tvac, bins=40, color="tab:red"); ax[1].axvline(85, color="purple"); ax[1].axvline(70, color="r", ls="--")
     ax[1].set_title("TVAC +30 °C / 10 mbar: placa más caliente (°C)"); ax[1].set_xlabel("°C")
-    fig.suptitle(f"Monte Carlo, caso A, XPS {ESP*1000:.0f} mm, {N} simulaciones"); fig.tight_layout(); fig.savefig(f"out/montecarlo_{tag}.png", dpi=130)
+    fig.suptitle(f"Monte Carlo, XPS {ESP*1000:.0f} mm, {N} simulaciones"); fig.tight_layout(); fig.savefig(f"out/montecarlo_{tag}.png", dpi=130)
 
     f, t = res["frio_min"], res["tvac_max"]
     print(f"N = {N}, XPS {ESP*1000:.0f} mm")

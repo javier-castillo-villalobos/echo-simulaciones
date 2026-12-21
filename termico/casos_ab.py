@@ -84,7 +84,7 @@ if __name__ == "__main__":
         a.axvspan(sc.t_on, sc.t_fin_flot + sc.descenso_h, color="0.95")
         a.set_title(sc.nombre); a.grid(alpha=.3); a.set_ylabel("Placa más fría (°C)"); a.set_xlabel("Horas desde el lanzamiento")
     ax[0, 0].legend(fontsize=8, loc="lower left")
-    fig.suptitle("Placa SDR/OBC más fría: A (sin resistencia) frente a B (resistencia fija de 3 W), XPS 30 mm")
+    fig.suptitle("Placa SDR/OBC más fría: A (sin resistencia) frente a B (resistencia fija de 3 W)")
     fig.tight_layout(); fig.savefig("out/historias_ab.png", dpi=150)
 
     for k in [s.nombre for s in ESCENARIOS]:

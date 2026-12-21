@@ -1,22 +1,25 @@
-"""ECHO (BEXUS 18) - modelo termico de nodos
+"""
+ECHO (BEXUS 18) - modelo térmico transitorio de nodos concentrados
+==================================================================
 
-Objetivo: ver si la caja aguanta con control termico pasivo (espuma + conduccion + acabado)
-o si hace falta meter calefactor.
+Para qué: ver si la caja de ECHO puede volar solo con control térmico PASIVO
+(espuma + caminos de conducción + acabado), o si hace falta calefactor.
 
-Pocos nodos (placas, caja de aluminio y capas de espuma), cada uno con C = m*cp y unidos con
-conductancias G. La capa de fuera de la espuma pierde calor con el aire de la gondola por
-conveccion y radiacion. Las propiedades del aire dependen de p y T, asi que la conveccion
-baja sola al subir el globo.
+Cómo: unos pocos nodos (placas, caja de aluminio, capas de espuma), cada uno con
+su capacidad térmica C = m·cp, unidos por conductancias G. La capa exterior de la
+espuma intercambia calor con el aire de la góndola por convección y radiación.
+Las propiedades del aire se calculan con la presión y la temperatura, así que la
+convección cae como tiene que caer cuando el globo sube.
 
-En cada nodo:  C_i*dT_i/dt = P_i - sum(G_ij*(T_i - T_j)) - Q_ext_i
+Ecuación de cada nodo i:   C_i · dT_i/dt = P_i − Σ_j G_ij (T_i − T_j) − Q_ext,i
 
-Entorno sacado del BEXUS User Manual v8.3 (5.5):
-  - fig. 5-14 (vuelo de BEXUS 19): aire de la gondola unos -45 °C en flotacion, fuera unos -60 °C,
-    5-25 hPa en flotacion
-  - TVAC de ZARM: +30 °C / 1000 mbar y -50 °C / 10 mbar
+Entorno (BEXUS User Manual v8.3, apdo. 5.5):
+  - Fig. 5-14, datos de vuelo de BEXUS 19: aire dentro de la góndola ≈ −45 °C en
+    flotación, aire exterior ≈ −60 °C, presión en flotación 5-25 hPa.
+  - Ensayo TVAC de ZARM: puntos obligatorios +30 °C / 1000 mbar y −50 °C / 10 mbar.
 
-python echo_termico.py -> casos, barridos y graficas en ./out
-Lo que pone "(sin confirmar)" hay que cambiarlo cuando tenga las fichas / el CAD.
+Uso:  python echo_termico.py      (casos, barridos y gráficas en ./out)
+Los valores marcados "POR CONFIRMAR" hay que sustituirlos por los de las fichas / CAD.
 """
 import json
 import math
@@ -26,23 +29,25 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy.integrate import solve_ivp
 
-SIGMA = 5.670e-8  # W/m2K4, Stefan-Boltzmann
-R_AIRE = 287.05  # J/kgK
-G0 = 9.81  # m/s^2
+SIGMA = 5.670e-8   # W/m²K⁴, Stefan-Boltzmann
+R_AIRE = 287.05    # J/kg·K
+G0 = 9.81          # m/s²
 K0 = 273.15
 
 
-# PARAMETROS
+# --------------------------------------------------------------------------
+# PARÁMETROS
+# --------------------------------------------------------------------------
 @dataclass
 class Componente:
     nombre: str
-    masa: float  # kg
-    cp: float  # J/kgK
+    masa: float      # kg
+    cp: float        # J/kg·K
     potencia: float  # W disipados encendido
-    g_cond: float  # W/K, union a la caja (pad termico o separadores)
-    area: float  # m^2, area que ve el interior de la caja (radiacion/conveccion)
-    t_min: float  # °C, minima de funcionamiento
-    t_max: float  # °C, maxima de funcionamiento
+    g_cond: float    # W/K, unión a la caja (pad térmico o separadores)
+    area: float      # m², área que ve el interior de la caja (radiación/convección)
+    t_min: float     # °C, mínima de funcionamiento
+    t_max: float     # °C, máxima de funcionamiento
 
 
 @dataclass
@@ -51,28 +56,28 @@ class Diseno:
     caja_x: float = 0.25
     caja_y: float = 0.25
     caja_z: float = 0.15
-    caja_masa: float = 0.85  # kg (hoja C1 da 0,91; se usa 0,85 por quedar del lado frio)
-    caja_cp: float = 900.0  # J/kgK, aluminio
+    caja_masa: float = 0.85         # kg (hoja C1 da 0,91; se usa 0,85 por quedar del lado frío)
+    caja_cp: float = 900.0          # J/kg·K, aluminio
     # Espuma XPS
-    esp_t: float = 0.030  # m (al principio 40 mm; ver mapa_espesor_anclajes.py)
-    esp_k: float = 0.034  # W/mK (URSA XPS, 20-60 mm)
-    esp_rho: float = 33.0  # kg/m^3 (sin confirmar)
-    esp_cp: float = 1300.0  # J/kgK
-    esp_capas: int = 10  # nodos en el espesor de la espuma (con 10 ya no cambia; ver convergencia.py)
+    esp_t: float = 0.025            # m (al principio 40 mm, luego 30; 25 tras la comprobación en 3D)
+    esp_k: float = 0.034            # W/m·K (URSA XPS, 20-60 mm)
+    esp_rho: float = 33.0           # kg/m³ POR CONFIRMAR
+    esp_cp: float = 1300.0          # J/kg·K
+    esp_capas: int = 10             # nodos en el espesor de la espuma (con 10 ya no cambia; ver convergencia.py)
     # Superficie exterior
-    eps_ext: float = 0.90  # espuma desnuda ~ 0,9; cinta de aluminio ~ 0,1
-    alfa_ext: float = 0.30  # absortividad solar (solo si hay sol)
-    # Anclaje a la gondola (se salta la espuma)
-    g_anclaje: float = 0.10  # W/K, 4 tacos de goma; calculo a mano 0,03 -> 0,10 conservador
+    eps_ext: float = 0.90           # espuma desnuda ≈ 0,9; cinta de aluminio ≈ 0,1
+    alfa_ext: float = 0.30          # absortividad solar (solo si hay sol)
+    # Anclaje a la góndola (se salta la espuma)
+    g_anclaje: float = 0.10         # W/K, 4 tacos de goma; cálculo a mano 0,03 -> 0,10 conservador
     # Cables que atraviesan la espuma
-    g_cables: float = 0.05  # W/K; calculo a mano 0,01-0,02 -> 0,05 conservador
-    eps_int: float = 0.80  # emisividad interior (placas y pared)
+    g_cables: float = 0.05          # W/K; cálculo a mano 0,01-0,02 -> 0,05 conservador
+    eps_int: float = 0.80           # emisividad interior (placas y pared)
     componentes: list = field(default_factory=lambda: [
         # Potencias del Selection Workshop: CM5 9 W, LibreSDR 4 W,
-        # perdidas DC/DC 2,4 W + GNSS 0,5 W + IMU 0,1 W = 3,0 W  ->  16 W disipados
-        #           nombre    masa  cp   P    G    area   Tmin   Tmax
-        Componente("SDR",      0.25, 800, 4.0, 7.5, 0.020,   0.0, 70.0),  # LibreSDR comercial (supuesto)
-        Componente("OBC",      0.30, 800, 9.0, 5.0, 0.020, -20.0, 85.0),  # CM5 estandar
+        # pérdidas DC/DC 2,4 W + GNSS 0,5 W + IMU 0,1 W = 3,0 W  ->  16 W disipados
+        #           nombre    masa  cp   P    G    área   Tmin   Tmax
+        Componente("SDR",      0.25, 800, 4.0, 7.5, 0.020,   0.0, 70.0),   # LibreSDR comercial (supuesto)
+        Componente("OBC",      0.30, 800, 9.0, 5.0, 0.020, -20.0, 85.0),   # CM5 estándar
         Componente("PWR+GNSS", 0.15, 800, 3.0, 2.0, 0.010, -40.0, 85.0),
     ])
 
@@ -80,26 +85,28 @@ class Diseno:
 @dataclass
 class Escenario:
     nombre: str
-    t_lab: float = 20.0  # °C, sala de integracion
-    t_rampa: float = 0.0  # °C, rampa de lanzamiento (manual: 0 a -15 °C)
-    t_trop: float = -60.0  # °C, aire exterior en la tropopausa
-    t_flot_ext: float = -58.0  # °C, aire exterior en flotacion
-    desfase_gondola: float = 13.0  # K, aire de la gondola mas caliente que fuera (BX19 ~ 13 K)
-    p_flot: float = 10.0  # hPa
-    z_flot: float = 27000.0  # m
-    v_ascenso: float = 5.0  # m/s
-    t_on: float = -1.0  # h, encendido (respecto al lanzamiento)
-    t_fin_flot: float = 4.0  # h, corte
-    descenso_h: float = 0.4  # h
+    t_lab: float = 20.0          # °C, sala de integración
+    t_rampa: float = 0.0         # °C, rampa de lanzamiento (manual: 0 a −15 °C)
+    t_trop: float = -60.0        # °C, aire exterior en la tropopausa
+    t_flot_ext: float = -58.0    # °C, aire exterior en flotación
+    desfase_gondola: float = 13.0  # K, aire de la góndola más caliente que fuera (BX19 ≈ 13 K)
+    p_flot: float = 10.0         # hPa
+    z_flot: float = 27000.0      # m
+    v_ascenso: float = 5.0       # m/s
+    t_on: float = -1.0           # h, encendido (respecto al lanzamiento)
+    t_fin_flot: float = 4.0      # h, corte
+    descenso_h: float = 0.4      # h
     t_suelo_despues: float = -10.0  # °C, zona de aterrizaje
-    t_fin: float = 5.5  # h, fin de la simulacion
-    escala_pot: float = 1.0  # multiplica todas las potencias
-    sol_wm2: float = 0.0  # W/m2 que llegan a la caja (dentro de la gondola ~ 0)
-    v_interior: float = 0.5  # m/s, aire alrededor de la caja
-    t_inicio: float = -4.0  # h
+    t_fin: float = 5.5           # h, fin de la simulación
+    escala_pot: float = 1.0      # multiplica todas las potencias
+    sol_wm2: float = 0.0         # W/m² que llegan a la caja (dentro de la góndola ≈ 0)
+    v_interior: float = 0.5      # m/s, aire alrededor de la caja
+    t_inicio: float = -4.0       # h
 
 
+# --------------------------------------------------------------------------
 # ENTORNO
+# --------------------------------------------------------------------------
 def presion_std_hpa(z):
     """Atmósfera estándar EE. UU. (hPa) hasta 32 km."""
     if z < 11000:
@@ -119,7 +126,7 @@ def altitud(t_h, sc):
         return sc.z_flot
     if t_h <= sc.t_fin_flot + sc.descenso_h:
         f = (t_h - sc.t_fin_flot) / sc.descenso_h
-        return sc.z_flot * (1 - f) ** 0.6  # cae rapido al principio, mas lento cerca del suelo
+        return sc.z_flot * (1 - f) ** 0.6      # cae rápido al principio, más lento cerca del suelo
     return 0.0
 
 
@@ -139,7 +146,7 @@ def entorno(t_h, sc):
         return sc.t_lab, 1013.25, 0.2, sc.t_lab
     z = altitud(t_h, sc)
     if t_h <= 0:
-        # en la rampa: el aire de la gondola pasa de T lab a T rampa (BX19: ~1,5 h)
+        # en la rampa: el aire de la góndola pasa de T lab a T rampa (BX19: ~1,5 h)
         tg = sc.t_rampa + (sc.t_lab - sc.t_rampa) * math.exp(-(t_h + 3.5) / 0.5)
         return tg, 1013.25, sc.v_interior, tg
     aterrizado = t_h > sc.t_fin_flot + sc.descenso_h
@@ -153,11 +160,13 @@ def entorno(t_h, sc):
     return tg, p, v, tg
 
 
-# TRANSMISION DE CALOR
+# --------------------------------------------------------------------------
+# TRANSMISIÓN DE CALOR
+# --------------------------------------------------------------------------
 def prop_aire(t_c, p_hpa):
     T = t_c + K0
-    rho = p_hpa * 100 / (R_AIRE * T)  # gas ideal
-    mu = 1.458e-6 * T ** 1.5 / (T + 110.4)  # Sutherland
+    rho = p_hpa * 100 / (R_AIRE * T)                 # gas ideal
+    mu = 1.458e-6 * T ** 1.5 / (T + 110.4)           # Sutherland
     k = 0.0241 * (T / 273.15) ** 0.81
     return rho, mu, k, 0.71
 
@@ -176,7 +185,9 @@ def h_conv(t_sup, t_aire, p_hpa, v, L):
     return (h_n ** 3 + h_f ** 3) ** (1 / 3)
 
 
+# --------------------------------------------------------------------------
 # MODELO
+# --------------------------------------------------------------------------
 class Modelo:
     def __init__(self, d, sc):
         self.d, self.sc = d, sc
@@ -194,11 +205,11 @@ class Modelo:
                 a_out = 2 * ((x + 2*r_out) * (y + 2*r_out) + (x + 2*r_out) * (z + 2*r_out) + (y + 2*r_out) * (z + 2*r_out))
                 vol = (x + 2*r_out) * (y + 2*r_out) * (z + 2*r_out) - (x + 2*r_in) * (y + 2*r_in) * (z + 2*r_in)
                 self.C_esp.append(vol * d.esp_rho * d.esp_cp)
-                self.G_esp.append(d.esp_k * 0.5 * (a_in + a_out) / dx)  # G = k*A_media/L
+                self.G_esp.append(d.esp_k * 0.5 * (a_in + a_out) / dx)    # G = k·A_media/L
         self.a_ext = 2 * ((x + 2*t) * (y + 2*t) + (x + 2*t) * (z + 2*t) + (y + 2*t) * (z + 2*t))
         self.L_ext = max(x, y, z) + 2 * t
         self.N = self.nc + 1 + self.nf
-        self.entorno_fijo = None  # (T aire, p hPa, v, T sumidero) para la camara TVAC
+        self.entorno_fijo = None    # (T aire, p hPa, v, T sumidero) para la cámara TVAC
         self.siempre_on = False
 
     def potencias(self, t_h):
@@ -210,22 +221,22 @@ class Modelo:
         d, sc = self.d, self.sc
         tg, p, v, tsum = self.entorno_fijo if self.entorno_fijo is not None else entorno(t_h, sc)
         dT = np.zeros_like(T)
-        ib = self.nc  # indice del nodo caja
+        ib = self.nc                      # índice del nodo caja
         Cb = d.caja_masa * d.caja_cp
         P = self.potencias(t_h)
-        # placas <-> caja: conduccion (pad) + conveccion interior + radiacion
+        # placas <-> caja: conducción (pad) + convección interior + radiación
         for i, c in enumerate(d.componentes):
             h_in = h_conv(T[i], T[ib], p, 0.05, 0.1)
             q_rad = d.eps_int * SIGMA * c.area * ((T[i] + K0) ** 4 - (T[ib] + K0) ** 4)
             q = c.g_cond * (T[i] - T[ib]) + h_in * c.area * (T[i] - T[ib]) + q_rad
             dT[i] += (P[i] - q) / (c.masa * c.cp)
             dT[ib] += q / Cb
-        # caja -> anclajes y cables (puentean la espuma) -> aire de la gondola
+        # caja -> anclajes y cables (puentean la espuma) -> aire de la góndola
         dT[ib] -= (d.g_anclaje + d.g_cables) * (T[ib] - tg) / Cb
         # cadena de capas de espuma
         if self.nf:
             pri = ib + 1
-            g01 = 2 * self.G_esp[0]  # de la caja al centro de la 1.ª capa (medio espesor)
+            g01 = 2 * self.G_esp[0]       # de la caja al centro de la 1.ª capa (medio espesor)
             q = g01 * (T[ib] - T[pri])
             dT[ib] -= q / Cb
             dT[pri] += q / self.C_esp[0]
@@ -242,7 +253,7 @@ class Modelo:
         h = h_conv(t_sup, tg, p, v, self.L_ext)
         q_conv = h * self.a_ext * (t_sup - tg)
         q_rad = d.eps_ext * SIGMA * self.a_ext * ((t_sup + K0) ** 4 - (tsum + K0) ** 4)
-        q_sol = d.alfa_ext * sc.sol_wm2 * self.a_ext / 6.0  # una cara al sol
+        q_sol = d.alfa_ext * sc.sol_wm2 * self.a_ext / 6.0     # una cara al sol
         dT[ext] += (q_sol - q_conv - q_rad) / C_ext
         return dT
 
@@ -263,7 +274,9 @@ class Modelo:
         return sol.y[:, -1]
 
 
+# --------------------------------------------------------------------------
 # CASOS
+# --------------------------------------------------------------------------
 NOMINAL = Escenario("Nominal (tipo BEXUS 19)")
 FRIO = Escenario("Peor caso frío", t_rampa=-15.0, t_trop=-70.0, t_flot_ext=-65.0, desfase_gondola=8.0,
                  p_flot=5.0, escala_pot=0.8, t_fin_flot=5.5, t_fin=7.0, t_suelo_despues=-15.0)
@@ -274,9 +287,9 @@ CALIENTE = Escenario("Caliente en flotación", t_rampa=5.0, t_trop=-50.0, t_flot
 PUNTOS_TVAC = [("+30 °C / 1000 mbar", 30.0, 1000.0), ("+30 °C / 10 mbar", 30.0, 10.0),
                ("−50 °C / 10 mbar", -50.0, 10.0), ("−60 °C / 10 mbar", -60.0, 10.0)]
 
-# Anclajes y cables: a mano salen 0,03 y 0,006 W/K, pero no lo se seguro hasta medirlo.
-# En cada caso uso el valor que lo pone peor: en frio, que conduzcan mucho (se escapa mas calor);
-# en caliente, que conduzcan poco (se queda mas calor dentro).
+# Anclajes y cables: a mano salen 0,03 y 0,006 W/K, pero no lo sé seguro hasta medirlo.
+# En cada caso uso el valor que lo pone peor: en frío, que conduzcan mucho (se escapa más calor);
+# en caliente, que conduzcan poco (se queda más calor dentro).
 G_FRIO = dict(g_anclaje=0.10, g_cables=0.05)
 G_CALOR = dict(g_anclaje=0.03, g_cables=0.01)
 
@@ -307,7 +320,7 @@ if __name__ == "__main__":
     base = Diseno()
     salida = {"casos": {}, "tvac": {}, "barrido": {}, "sensibilidad": {}, "calefactor": []}
 
-    # 1) Historias de temperatura del diseño base (XPS 30 mm)
+    # 1) Historias de temperatura del diseño final (XPS 25 mm)
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), sharey=True)
     for ax, sc in zip(axes, [NOMINAL, FRIO, CALIENTE]):
         t, Y, m, res = resumen(para_calor(base) if sc is CALIENTE else para_frio(base), sc)
@@ -320,7 +333,7 @@ if __name__ == "__main__":
         ax.axvspan(sc.t_on, sc.t_fin_flot + sc.descenso_h, color="0.95")
         ax.set_title(sc.nombre); ax.set_xlabel("Horas desde el lanzamiento"); ax.grid(alpha=0.3)
     axes[0].set_ylabel("Temperatura (°C)"); axes[0].legend(fontsize=8, loc="lower left")
-    fig.suptitle("Diseño base: XPS 30 mm, pads térmicos, tacos de goma, espuma desnuda (ε = 0,9), sin calefactor")
+    fig.suptitle("Diseño final: XPS 25 mm, pads térmicos, tacos de goma, espuma desnuda (ε = 0,9), sin calefactor")
     fig.tight_layout(); fig.savefig("out/historias_base.png", dpi=150); plt.close(fig)
 
     # 2) Puntos TVAC (sin sol, potencia nominal y +20 %)
@@ -377,7 +390,7 @@ if __name__ == "__main__":
                                      "caliente_max": round(max(rc[c.nombre]["max"] for c in df.componentes), 1),
                                      "tvac30_10mbar_120": round(float(max(T[:len(dc.componentes)])), 1)}
 
-    # 5) Conductancia efectiva y calefactor necesario (estacionario, aire de gondola del caso frio)
+    # 5) Conductancia efectiva y calefactor necesario (estacionario, aire de góndola del caso frío)
     tg_frio = FRIO.t_flot_ext + FRIO.desfase_gondola
     p_frio = sum(c.potencia for c in base.componentes) * FRIO.escala_pot
     for th in espesores:

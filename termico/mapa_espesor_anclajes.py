@@ -1,11 +1,12 @@
-"""Espesor de XPS contra conductancia de los anclajes (caso A).
+"""Mapa espesor de XPS x conductancia de los anclajes (caso A).
 
-Del Monte Carlo sale que lo que mas pesa son los anclajes, y que van al reves en frio y en
-caliente (si conducen poco, mejor en frio pero peor en el TVAC). Barro los dos a la vez para
-poder elegir espesor cuando midamos los anclajes.
+El Monte Carlo dice que el dato que más pesa es la conductancia de los anclajes, y que
+afecta al revés en frío y en caliente: si los anclajes conducen poco, la caja está mejor
+en frío pero peor en el TVAC. Aquí barro los dos a la vez para ver qué espesor elegir
+según lo que salga al medir los anclajes.
 
-Cables: 0,01 W/K si los anclajes son < 0,1 W/K y 0,05 W/K si no.
-Guarda out/mapa_espesor_anclajes.json y .png
+Cables: 0,01 W/K cuando los anclajes son < 0,1 W/K (cuenta a mano) y 0,05 W/K si no.
+Salida: out/mapa_espesor_anclajes.json y .png
 """
 import json
 import os
@@ -28,7 +29,7 @@ if __name__ == "__main__":
             T = Modelo(d, NOMINAL).estacionario(30.0, 10.0, escala_pot=1.2)
             tvac[i, j] = max(T[0], T[1])
     ok = (frio > -40) & (tvac < 85)
-    margen = np.minimum(frio + 40, 85 - tvac)  # el margen mas pequeño de los dos
+    margen = np.minimum(frio + 40, 85 - tvac)          # el margen más pequeño de los dos
     json.dump({"espesores_mm": [e * 1000 for e in ESPESORES], "anclajes_WK": ANCLAJES,
                "frio_min": frio.round(1).tolist(), "tvac_max": tvac.round(1).tolist(),
                "cumple": ok.tolist(), "margen_min": margen.round(1).tolist()},

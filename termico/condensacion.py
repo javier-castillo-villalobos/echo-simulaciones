@@ -1,17 +1,17 @@
-"""Donde condensa el vapor dentro de la caja en cada fase del vuelo, y cuanto hay que
-esperar para abrirla al recuperarla.
+"""Dónde condensa el vapor dentro de la caja en cada fase del vuelo, y cuánto hay que esperar al recuperarla.
 
-El vapor se va a la superficie mas fria, asi que con el modelo de echo_termico.py miro si alguna
-placa queda mas fria que la pared de aluminio.
-- En cuanto la pared baja del punto de rocio del aire con el que se cerro (20 °C, 60 % -> 11,9 °C)
-  hay escarcha, y a partir de ahi la dejo siempre (por si acaso).
-- Con escarcha, el aire de dentro esta saturado a la T de la pared, asi que si una placa esta mas
-  fria que la pared le cae agua. Margen = T placa - T pared; negativo = problema.
-Casos: 1) electronica encendida hasta 30 min despues de aterrizar (lo normal)
-       2) se apaga al cortar el globo
-cada uno en frio extremo y nominal.
-Luego la caja va a una sala a 20 °C y 50 % (rocio 9,3 °C) y calculo cuanto tarda todo en pasar
-de 9,3 + 2 °C, que es cuando se puede abrir.
+Idea: el vapor condensa (o se congela) en la superficie más fría. Con el modelo térmico de echo_termico.py
+miro en cada instante si alguna placa está más fría que la pared de aluminio.
+- Hay escarcha en la pared desde que la pared baja del punto de rocío del aire con el que se cerró la caja
+  (20 °C y 60 % -> 11,9 °C). A partir de ahí la supongo siempre presente (lado seguro).
+- Con escarcha en la pared, el aire de dentro está saturado a la temperatura de la pared, así que una placa
+  más fría que la pared recoge agua. Margen = T placa − T pared: si es negativo, hay riesgo.
+Casos:
+  1) electrónica encendida hasta 30 min después de aterrizar (lo previsto),
+  2) electrónica apagada al cortar el globo (antes de la bajada),
+y para cada uno el peor caso frío y el nominal.
+Después: la caja recuperada se lleva a una sala a 20 °C y 50 % (punto de rocío 9,3 °C). Calculo cuánto
+tarda todo lo de dentro en pasar de 9,3 + 2 °C, que es cuando ya se puede abrir sin que condense.
 """
 import json
 import math
@@ -24,7 +24,7 @@ from scipy.integrate import solve_ivp
 from echo_termico import Diseno, Modelo, NOMINAL, FRIO, para_frio
 from humedad import e_sat
 
-ROCIO_CIERRE = 11.9  # °C, de humedad.py (20 °C, 60 %)
+ROCIO_CIERRE = 11.9       # °C, de humedad.py (20 °C, 60 %)
 T_SALA, HR_SALA = 20.0, 0.5
 
 
@@ -85,7 +85,7 @@ def recuperar(d, Y_final, m, horas=8.0):
     ts = np.arange(0, horas * 3600 + 1, 60)
     sol = solve_ivp(m2.derivadas, (0, ts[-1]), Y_final, t_eval=ts, method="LSODA", max_step=60)
     t = sol.t / 3600
-    dentro = sol.y[:m2.nc + 1]  # placas y pared
+    dentro = sol.y[:m2.nc + 1]                       # placas y pared
     td = rocio(T_SALA, HR_SALA)
     ok = dentro.min(axis=0) > td + 2.0
     t_ok = float(t[np.argmax(ok)]) if ok.any() else float("nan")
@@ -104,7 +104,7 @@ if __name__ == "__main__":
         for apagar in (False, True):
             clave = f"{sc.nombre} | {'apagada al cortar' if apagar else 'encendida hasta aterrizar'}"
             t, Y, m, res = analizar(d, sc, apagar)
-            # se recupera 2 h despues de aterrizar (estado de la caja en ese momento)
+            # se recupera 2 h después de aterrizar (estado de la caja en ese momento)
             t_rec = sc.t_fin_flot + sc.descenso_h + 2.0
             i = int(np.argmin(abs(t - min(t_rec, t[-1]))))
             res["recuperación (2 h después de aterrizar)"] = recuperar(d, Y[:, i], m)

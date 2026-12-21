@@ -1,9 +1,10 @@
-"""Comprobaciones numericas del modelo termico:
-1) capas de espuma: probar 2, 5, 10 y 20
-2) paso de tiempo: 15, 60 y 240 s
-3) balance de energia en permanente: la potencia tiene que salir entera por la superficie,
-   los anclajes y los cables
-Si casi no cambia, el resultado no depende de como he montado el modelo.
+"""Comprobación numérica del modelo térmico.
+
+1) Capas de espuma: con 10 capas (las del modelo), ¿cambia algo si pongo 2, 5, 20 o 40?
+2) Paso de tiempo: con 60 s de paso máximo, ¿cambia algo con 15 o 240 s?
+3) Balance de energía: en régimen permanente, lo que entra (potencia) tiene que ser igual a lo
+   que sale por la superficie, los anclajes y los cables.
+Si el resultado casi no cambia, el número que doy no depende de cómo he montado el modelo.
 """
 import json
 import os
@@ -32,7 +33,7 @@ if __name__ == "__main__":
     for paso in (15, 30, 60, 120, 240):
         res["paso"][paso] = round(minimo_frio(Diseno(), max_step=paso), 2)
 
-    # balance de energia en estacionario (peor caso frio, aire de la gondola a -57 °C, 5 hPa)
+    # balance de energía en estacionario (peor caso frío, aire de la góndola a -57 °C, 5 hPa)
     d = Diseno()
     m = Modelo(d, FRIO)
     tg, p = FRIO.t_flot_ext + FRIO.desfase_gondola, FRIO.p_flot
