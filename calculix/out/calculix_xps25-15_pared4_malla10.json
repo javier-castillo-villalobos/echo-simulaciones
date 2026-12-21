@@ -1,0 +1,92 @@
+{
+ "frio_xps25-15_pared4_malla10": {
+  "malla": {
+   "elementos": 38210,
+   "nodos": 44575,
+   "caras_cavidad": 4090,
+   "caras_fuera": 8531
+  },
+  "h_ext": 0.3254,
+  "k_pads": {
+   "SDR": 1.948,
+   "PWR": 0.588,
+   "CM5": 4.545
+  },
+  "calculix": {
+   "SDR": {
+    "media": -27.1,
+    "min": -27.42,
+    "max": -26.97
+   },
+   "PWR": {
+    "media": -26.57,
+    "min": -26.76,
+    "max": -26.49
+   },
+   "CM5": {
+    "media": -22.42,
+    "min": -22.8,
+    "max": -22.13
+   },
+   "AL": {
+    "media": -28.91,
+    "min": -33.36,
+    "max": -23.55
+   }
+  },
+  "echo_termico": {
+   "SDR": -29.71,
+   "CM5": -28.71,
+   "PWR": -28.95,
+   "AL": -30.13,
+   "T_sup": -48.68,
+   "h_ext": 0.3254
+  },
+  "ok": true
+ },
+ "tvac_caliente_xps25-15_pared4_malla10": {
+  "malla": {
+   "elementos": 38210,
+   "nodos": 44575,
+   "caras_cavidad": 4090,
+   "caras_fuera": 8531
+  },
+  "h_ext": 0.4143,
+  "k_pads": {
+   "SDR": 1.948,
+   "PWR": 0.588,
+   "CM5": 4.545
+  },
+  "calculix": {
+   "SDR": {
+    "media": 75.3,
+    "min": 74.93,
+    "max": 75.45
+   },
+   "PWR": {
+    "media": 75.97,
+    "min": 75.73,
+    "max": 76.07
+   },
+   "CM5": {
+    "media": 81.58,
+    "min": 81.03,
+    "max": 82.0
+   },
+   "AL": {
+    "media": 72.69,
+    "min": 68.95,
+    "max": 79.91
+   }
+  },
+  "echo_termico": {
+   "SDR": 74.16,
+   "CM5": 75.62,
+   "PWR": 75.26,
+   "AL": 73.53,
+   "T_sup": 36.61,
+   "h_ext": 0.4143
+  },
+  "ok": true
+ }
+}
